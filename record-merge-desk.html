@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Sukh Sandhu"><meta name="description" content="Reconcile two independently edited CSV copies in a local browser.">
+<title>Record Merge Desk</title><style>:root {
+  --paper: #f7f7f0;
+  --ink: #182f2d;
+  --quiet: #415853;
+  --line: #bac7bd;
+  --accent: #124f46;
+  --light: #fbfcf9;
+  --disabled-ink: #53615c;
+  --disabled-fill: #e1e6df;
+  --wash: #e4ede5;
+  --focus: #8b4c12;
+  --sans: "Segoe UI", Arial, sans-serif;
+  --serif: Georgia, serif;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  overflow-x: clip;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 17px/1.5 var(--sans);
+}
+main {
+  max-width: 1100px;
+  margin: auto;
+  padding: 48px clamp(20px, 5vw, 68px);
+}
+header,
+.exports,
+.control,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+header {
+  justify-content: space-between;
+  border-top: 5px solid var(--accent);
+  padding: 28px 0 24px;
+}
+h1,
+h2,
+h3 {
+  overflow-wrap: break-word;
+  min-width: 0;
+  margin: 0;
+}
+h1 {
+  font: normal clamp(38px, 6vw, 68px) / 1.03 var(--serif);
+  letter-spacing: -0.04em;
+}
+h2 {
+  font: normal 30px/1.18 var(--serif);
+  margin: 0 0 16px;
+}
+h3 {
+  font-size: 18px;
+}
+header p,
+#status {
+  color: var(--quiet);
+  margin: 12px 0;
+}
+section {
+  border-top: 1px solid var(--line);
+  padding: 24px 0;
+}
+.sources,
+.options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.sources label {
+  background: var(--wash);
+  padding: 12px 16px;
+}
+.sources input {
+  display: block;
+  max-width: 100%;
+  margin-top: 8px;
+}
+button,
+select,
+input {
+  font: inherit;
+}
+input[type="file"] {
+  font-size: 14px;
+}
+.control,
+.exports {
+  margin-top: 20px;
+}
+button,
+select {
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--accent);
+  padding: 8px 16px;
+}
+button {
+  cursor: pointer;
+}
+#start,
+#save {
+  background: var(--accent);
+  color: var(--light);
+}
+button:disabled,
+select:disabled,
+#save:disabled,
+#start:disabled {
+  color: var(--disabled-ink);
+  background: var(--disabled-fill);
+  border-color: var(--line);
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.conflict {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.options {
+  margin-top: 12px;
+}
+.pick {
+  border: 1px solid var(--line);
+  background: var(--light);
+  padding: 12px;
+  display: block;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.pick:has(input:checked) {
+  background: var(--wash);
+  border-color: var(--accent);
+}
+.pick strong {
+  font-size: 15px;
+}
+.value {
+  white-space: pre-wrap;
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+}
+.pick input {
+  accent-color: var(--accent);
+}
+footer {
+  justify-content: space-between;
+  color: var(--quiet);
+  border-top: 1px solid var(--line);
+  margin-top: 24px;
+  padding: 16px 0;
+  font-size: 14px;
+}
+@media (max-width: 680px) {
+  .sources,
+  .options {
+    grid-template-columns: 1fr;
+  }
+  main {
+    padding-top: 20px;
+  }
+  .sources {
+    gap: 4px;
+  }
+  h1 {
+    font-size: 40px;
+  }
+  .control {
+    gap: 8px;
+  }
+}
+
+button:enabled:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+button:enabled:active {
+  background: var(--wash);
+}
+h1,
+h2 {
+  text-wrap: balance;
+}
+</style></head>
+<body><main><header><div><h1>Record Merge Desk</h1><p>Combine two edited CSV copies. Choose what survives each conflict.</p></div><button id="demo">Load example</button></header>
+<noscript>Enable JavaScript to load files and compare them locally.</noscript>
+<section aria-labelledby="inputs"><h2 id="inputs">Source files</h2>
+<div class="sources"><label>Original<input id="base" type="file" accept=".csv,text/csv"></label>
+<label>Copy A<input id="a" type="file" accept=".csv,text/csv"></label>
+<label>Copy B<input id="b" type="file" accept=".csv,text/csv"></label></div>
+<div class="control"><label for="key">Match rows by</label><select id="key" disabled></select><button id="start" disabled>Compare files</button></div>
+</section>
+<section aria-labelledby="review"><h2 id="review">Review desk</h2><p id="status" role="status">Choose three UTF-8 CSV files or load the example. Files stay in this browser.</p>
+<div id="issues"></div><div class="exports"><button id="save" disabled>Export merged CSV</button><button id="receipt" disabled>Export change log</button></div></section>
+<footer>Record Merge Desk <span>Sukh Sandhu</span></footer></main><script>/* Three-way merge of UTF-8 comma-separated records. */
+"use strict";
+const RecordMerge = (() => {
+  function parse(text) {
+    text = text.replace(/^\uFEFF/, "");
+    const rows = [];
+    let row = [],
+      field = "",
+      quoted = false,
+      closed = false,
+      pending = false;
+    function endField() {
+      row.push(field);
+      field = "";
+      closed = false;
+    }
+    function endRow() {
+      endField();
+      rows.push(row);
+      row = [];
+      pending = false;
+    }
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (quoted) {
+        if (ch !== '"') field += ch;
+        else if (text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          quoted = false;
+          closed = true;
+        }
+      } else if (ch === ",") {
+        endField();
+        pending = true;
+      } else if (ch === "\r" || ch === "\n") {
+        if (ch === "\r" && text[i + 1] === "\n") i++;
+        if (pending || row.length) endRow();
+      } else if (ch === '"' && !field && !closed) {
+        quoted = true;
+        pending = true;
+      } else {
+        if (closed || ch === '"')
+          throw Error(
+            "Unexpected quote or trailing text in CSV record " +
+              (rows.length + 1),
+          );
+        field += ch;
+        pending = true;
+      }
+    }
+    if (quoted) throw Error("A quoted field is unfinished.");
+    if (pending || row.length) endRow();
+    if (!rows.length) throw Error("The CSV needs a header row.");
+    const header = rows.shift();
+    if (header.some((v) => !v.trim()) || new Set(header).size !== header.length)
+      throw Error("Column names must be distinct and nonempty.");
+    for (const [i, values] of rows.entries()) {
+      if (values.length !== header.length)
+        throw Error("Wrong number of fields in record " + (i + 2));
+    }
+    return { header, rows };
+  }
+  function index(table, header, key) {
+    const columns = header.map((name) => table.header.indexOf(name));
+    if (table.header.length !== header.length || columns.includes(-1))
+      throw Error("The three files need the same column names.");
+    const byId = new Map();
+    for (const row of table.rows) {
+      const values = columns.map((i) => row[i]);
+      const id = values[header.indexOf(key)];
+      if (!id.trim() || byId.has(id))
+        throw Error("Empty or duplicated key: " + JSON.stringify(id));
+      byId.set(id, values);
+    }
+    return byId;
+  }
+  const same = (a, b) =>
+    a === b ||
+    (Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((v, i) => v === b[i]));
+  function reconcile(tables, key) {
+    const header = tables[0].header;
+    if (!header.includes(key))
+      throw Error("Select a key column that is present in the original file.");
+    const stores = tables.map((table, i) => {
+      try {
+        return index(table, header, key);
+      } catch (error) {
+        throw Error(["Original", "Copy A", "Copy B"][i] + ": " + error.message);
+      }
+    });
+    const records = [],
+      conflicts = [];
+    function conflict(id, col, values) {
+      const n = conflicts.length;
+      conflicts.push({ id, column: col === null ? null : header[col], values });
+      return n;
+    }
+    for (const id of new Set(stores.flatMap((store) => [...store.keys()]))) {
+      const [base, a, b] = stores.map((store) => store.get(id) ?? null);
+      const rec = { id, base, value: null, cells: [], rowChoice: null };
+      if (same(a, b)) rec.value = a;
+      else if (same(a, base)) rec.value = b;
+      else if (same(b, base)) rec.value = a;
+      else if (!base || !a || !b)
+        rec.rowChoice = conflict(id, null, [base, a, b]);
+      else {
+        rec.value = base.map((v, i) => {
+          if (a[i] === b[i] || b[i] === v) return a[i];
+          if (a[i] === v) return b[i];
+          rec.cells.push([i, conflict(id, i, [v, a[i], b[i]])]);
+          return v;
+        });
+      }
+      records.push(rec);
+    }
+    return { header, key, records, conflicts };
+  }
+  function finish(plan, choices) {
+    const picks = plan.conflicts.map((c, i) => {
+      const choice = choices.get(i);
+      if (![0, 1, 2].includes(choice))
+        throw Error("Resolve every conflict before export.");
+      return c.values[choice];
+    });
+    const rows = [],
+      changes = [];
+    for (const record of plan.records) {
+      let value =
+        record.rowChoice === null ? record.value : picks[record.rowChoice];
+      if (value) {
+        value = [...value];
+        for (const [col, n] of record.cells) value[col] = picks[n];
+        rows.push(value);
+      }
+      if (!same(record.base, value))
+        changes.push({ key: record.id, before: record.base, after: value });
+    }
+    return { header: plan.header, rows, changes };
+  }
+  function csv({ header, rows }) {
+    const quote = (value) =>
+      /[",\r\n]/.test(value) || value === ""
+        ? '"' + value.replaceAll('"', '""') + '"'
+        : value;
+    return (
+      [header, ...rows].map((row) => row.map(quote).join(",")).join("\r\n") +
+      "\r\n"
+    );
+  }
+  return { parse, reconcile, finish, csv };
+})();
+if (typeof module !== "undefined" && module.exports)
+  module.exports = RecordMerge;
+</script><script>"use strict";
+const el = (id) => document.getElementById(id);
+const inputs = ["base", "a", "b"].map(el);
+const samples = [
+  "id,item,place,owner\n101,Projector,Hall,Sam\n102,Microphone,Hatch,Jo\n103,Camera,Office,Lee\n104,Screen,Hall,Sam",
+  "id,item,place,owner\n101,Projector,Studio,Sam\n102,Microphone,Store,Jo\n104,Screen,Hall,Sam\n105,Tripod,Hall,Lee",
+  "id,item,place,owner\n101,Projector,Hall,Rae\n102,Microphone,Stage,Jo\n103,Camera,Office,Kim\n104,Screen,Hall,Sam",
+];
+let tables,
+  plan,
+  generation = 0,
+  example = false;
+let choices = new Map();
+function clearReview() {
+  plan = null;
+  choices = new Map();
+  el("issues").replaceChildren();
+  el("save").disabled = el("receipt").disabled = true;
+}
+function prepare(data) {
+  const parsed = data.map((s, i) => {
+    try {
+      return RecordMerge.parse(s);
+    } catch (err) {
+      throw Error(["Original", "Copy A", "Copy B"][i] + ": " + err.message);
+    }
+  });
+  tables = parsed;
+  const key = el("key");
+  key.replaceChildren(...tables[0].header.map((h) => new Option(h, h)));
+  key.disabled = el("start").disabled = false;
+  el("status").textContent =
+    "Select the column that uniquely identifies each record, then compare.";
+}
+async function readFiles() {
+  const version = ++generation;
+  example = false;
+  tables = null;
+  clearReview();
+  el("key").replaceChildren();
+  el("key").disabled = el("start").disabled = true;
+  if (!inputs.every((input) => input.files.length)) {
+    el("status").textContent =
+      "Choose all three files to compare your records.";
+    return;
+  }
+  try {
+    const data = await Promise.all(
+      inputs.map(async (i) =>
+        new TextDecoder("utf-8", { fatal: true }).decode(
+          await i.files[0].arrayBuffer(),
+        ),
+      ),
+    );
+    if (version === generation) prepare(data);
+  } catch (err) {
+    if (version === generation) el("status").textContent = err.message;
+  }
+}
+function status() {
+  const remaining = plan.conflicts.length - choices.size;
+  el("status").textContent =
+    (example ? "Example equipment register. " : "") +
+    plan.records.length +
+    " distinct records · " +
+    remaining +
+    " of " +
+    plan.conflicts.length +
+    " decisions remaining." +
+    (remaining ? "" : " Ready to export.");
+  el("save").disabled = el("receipt").disabled = remaining !== 0;
+}
+function node(tag, text, css) {
+  const element = document.createElement(tag);
+  if (text !== null) element.textContent = text;
+  if (css) element.className = css;
+  return element;
+}
+function compare() {
+  clearReview();
+  try {
+    plan = RecordMerge.reconcile(tables, el("key").value);
+    const fragment = document.createDocumentFragment();
+    plan.conflicts.forEach((c, i) => {
+      const group = node("div", null, "conflict");
+      const heading = node("h3", c.id + " / " + (c.column ?? "Whole record"));
+      heading.id = "decision-" + i;
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-labelledby", heading.id);
+      group.append(heading);
+      const list = node("div", null, "options");
+      c.values.forEach((v, j) => {
+        const label = node("label", null, "pick");
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = "choice-" + i;
+        radio.addEventListener("change", () => {
+          choices.set(i, j);
+          status();
+        });
+        const value = Array.isArray(v)
+          ? v.map((x, k) => plan.header[k] + ": " + x).join("\n")
+          : v;
+        label.append(
+          radio,
+          node("strong", ["Original", "Copy A", "Copy B"][j]),
+          node(
+            "span",
+            value === null
+              ? "(row absent)"
+              : value === ""
+                ? "(empty field)"
+                : value,
+            "value",
+          ),
+        );
+        list.append(label);
+      });
+      group.append(list);
+      fragment.append(group);
+    });
+    el("issues").append(fragment);
+    status();
+  } catch (err) {
+    el("status").textContent = err.message;
+  }
+}
+function exportResult(receipt) {
+  const result = RecordMerge.finish(plan, choices);
+  const decisions = plan.conflicts.map((c, i) => ({
+    key: c.id,
+    column: c.column,
+    selected: ["original", "copy_a", "copy_b"][choices.get(i)],
+  }));
+  const log = {
+    key_column: plan.key,
+    columns: result.header,
+    decisions,
+    changes: result.changes,
+  };
+  const blob = new Blob(
+    [receipt ? JSON.stringify(log, null, 2) : RecordMerge.csv(result)],
+    { type: receipt ? "application/json" : "text/csv;charset=utf-8" },
+  );
+  const anchor = document.createElement("a");
+  anchor.href = URL.createObjectURL(blob);
+  anchor.download = receipt ? "merge-review.json" : "merged.csv";
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(anchor.href), 1000);
+}
+inputs.forEach((i) => i.addEventListener("change", readFiles));
+el("demo").onclick = () => {
+  generation++;
+  example = true;
+  inputs.forEach((i) => (i.value = ""));
+  clearReview();
+  prepare(samples);
+  compare();
+};
+el("key").onchange = () => {
+  clearReview();
+  el("status").textContent = "Key changed. Compare again to review.";
+};
+el("start").onclick = compare;
+el("save").onclick = () => exportResult(false);
+el("receipt").onclick = () => exportResult(true);
+</script></body></html>

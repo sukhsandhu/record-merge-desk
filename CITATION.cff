@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Use this record when citing the project."
+title: "Record Merge Desk"
+authors:
+  - family-names: Sandhu
+    given-names: Sukh
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/sukhsandhu/record-merge-desk"
