@@ -120,6 +120,7 @@ function compare() {
       fragment.append(group);
     });
     el("issues").append(fragment);
+    el("start").disabled = true;
     status();
   } catch (err) {
     el("status").textContent = err.message;
@@ -150,6 +151,12 @@ function exportResult(receipt) {
 }
 inputs.forEach((i) => i.addEventListener("change", readFiles));
 el("demo").onclick = () => {
+  if (
+    !example &&
+    choices.size &&
+    !window.confirm("Replace this review with the example?")
+  )
+    return;
   generation++;
   example = true;
   inputs.forEach((i) => (i.value = ""));
@@ -159,6 +166,7 @@ el("demo").onclick = () => {
 };
 el("key").onchange = () => {
   clearReview();
+  el("start").disabled = false;
   el("status").textContent = "Key changed. Compare again to review.";
 };
 el("start").onclick = compare;
