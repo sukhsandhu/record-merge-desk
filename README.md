@@ -2,7 +2,7 @@
 
 Combine two independently edited copies of a spreadsheet in a browser. The original file is the common starting point. Changes to different cells are combined automatically. When people change the same cell differently, you see the original and both proposed values side by side and choose what goes into the result.
 
-**[Download the standalone application](https://github.com/sukhsandhu/record-merge-desk/raw/refs/heads/main/record-merge-desk.html)** and open the downloaded HTML file in a desktop browser. Choose **Load example** to try it immediately. The app works offline and reads the files you choose into browser memory. Closing the page discards the session.
+**[Download Record Merge Desk (ZIP)](https://github.com/sukhsandhu/record-merge-desk/archive/refs/heads/main.zip)**, extract it and open **record-merge-desk.html** in a desktop browser. Choose **Load example** to try it immediately. You can copy that single HTML file to another computer. The app works offline and reads the files you choose into browser memory. Closing the page discards the session.
 
 ## When it helps
 
